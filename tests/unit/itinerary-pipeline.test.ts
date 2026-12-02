@@ -96,7 +96,7 @@ describe("runItineraryGeneration", () => {
     expect(t.saved[0]?.plan.days[0]?.items[0]?.experienceId).toBe(E(1));
     expect(t.saved[0]).toMatchObject({
       schemaVersion: "itinerary.v3",
-      promptVersion: "itinerary-v4",
+      promptVersion: "itinerary-v5",
       travelers: 2,
     });
     expect(t.logs).toEqual([

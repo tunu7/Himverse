@@ -7,6 +7,11 @@ export const D1 = "20000000-0000-4000-8000-000000000001";
 export const D2 = "20000000-0000-4000-8000-000000000002";
 export const E = (n: number) => `30000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
+/** Every date of a 14-day trip starting on the default fixture start date. */
+export const ALL_DATES = Array.from({ length: 14 }, (_, i) =>
+  new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10),
+);
+
 export const candidates: Candidates = {
   widened: false,
   destinations: [
@@ -23,6 +28,7 @@ export const candidates: Candidates = {
       durationMinutes: 180,
       priceFromMinor: 100_000,
       destinationId: D1,
+      openDates: ALL_DATES,
     },
     {
       id: E(2),
@@ -33,6 +39,7 @@ export const candidates: Candidates = {
       durationMinutes: 300,
       priceFromMinor: 150_000,
       destinationId: D1,
+      openDates: ALL_DATES,
     },
     {
       id: E(3),
@@ -43,6 +50,7 @@ export const candidates: Candidates = {
       durationMinutes: 120,
       priceFromMinor: null,
       destinationId: D1,
+      openDates: ALL_DATES,
     },
     {
       id: E(4),
@@ -53,6 +61,7 @@ export const candidates: Candidates = {
       durationMinutes: 150,
       priceFromMinor: 50_000,
       destinationId: D2,
+      openDates: ALL_DATES,
     },
     {
       id: E(5),
@@ -63,6 +72,7 @@ export const candidates: Candidates = {
       durationMinutes: 2880,
       priceFromMinor: 900_000,
       destinationId: D2,
+      openDates: ALL_DATES,
     },
   ],
   stays: [],

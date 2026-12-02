@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { reviewProviderSchema } from "@/features/admin/schemas";
 import { signUpSchema } from "@/features/auth/schemas";
-import { newExperienceSchema, providerApplicationSchema } from "@/features/providers/schemas";
+import {
+  listingSchema,
+  newExperienceSchema,
+  providerApplicationSchema,
+} from "@/features/providers/schemas";
 import { parseInput } from "@/lib/validation";
 
 const UUID = "5eed0000-0000-4000-8000-000000000001";
@@ -96,6 +100,7 @@ describe("newExperienceSchema", () => {
     durationMinutes: "120",
     listingType: "experience",
     priceUnit: "per_person",
+    priceFromRupees: "800",
   };
 
   it("enforces each listing type's fields (ADR-0008)", () => {
@@ -132,12 +137,31 @@ describe("newExperienceSchema", () => {
     expect(newExperienceSchema.safeParse({ ...base, languages: "<script>" }).success).toBe(false);
   });
 
-  it("converts whole rupees to paise and treats blank as no price", () => {
+  it("converts whole rupees to paise", () => {
     expect(newExperienceSchema.parse({ ...base, priceFromRupees: "1500" }).priceFromRupees).toBe(
       150000,
     );
-    expect(newExperienceSchema.parse({ ...base, priceFromRupees: "" }).priceFromRupees).toBeNull();
-    expect(newExperienceSchema.parse(base).priceFromRupees).toBeNull();
+    expect(newExperienceSchema.parse({ ...base, priceFromRupees: " 1 " }).priceFromRupees).toBe(
+      100,
+    );
+  });
+
+  it("requires a price, since bookings confirm instantly at the listed price", () => {
+    const unpriced = Object.fromEntries(
+      Object.entries(base).filter(([key]) => key !== "priceFromRupees"),
+    );
+    for (const input of [
+      unpriced,
+      { ...base, priceFromRupees: "" },
+      { ...base, priceFromRupees: "  " },
+    ]) {
+      const result = newExperienceSchema.safeParse(input);
+      expect(result.success).toBe(false);
+      expect(result.error?.issues.map((i) => i.message)).toContain("Enter a price.");
+    }
+    expect(newExperienceSchema.safeParse({ ...base, priceFromRupees: "0" }).success).toBe(false);
+    expect(newExperienceSchema.safeParse({ ...base, priceFromRupees: "12.5" }).success).toBe(false);
+    expect(newExperienceSchema.safeParse({ ...base, priceFromRupees: "abc" }).success).toBe(false);
   });
 
   it("rejects negative prices, out-of-range durations and unknown categories", () => {
@@ -148,6 +172,24 @@ describe("newExperienceSchema", () => {
 
   it("cannot set status on creation", () => {
     expect(newExperienceSchema.safeParse({ ...base, status: "published" }).success).toBe(false);
+  });
+});
+
+describe("listingSchema", () => {
+  const listing = {
+    experienceId: UUID,
+    title: "Ziro walk",
+    slug: "ziro-walk",
+    category: "culture",
+    destinationId: UUID,
+    durationMinutes: "120",
+    listingType: "experience",
+    priceUnit: "per_person",
+  };
+
+  it("won't save an edit that removes the price", () => {
+    expect(listingSchema.safeParse({ ...listing, priceFromRupees: "" }).success).toBe(false);
+    expect(listingSchema.parse({ ...listing, priceFromRupees: "950" }).priceFromRupees).toBe(95000);
   });
 });
 

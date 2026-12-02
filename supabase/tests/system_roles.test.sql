@@ -18,9 +18,9 @@ insert into public.providers (id, slug, display_name, status, verified_at)
 values ('10000000-0000-4000-8000-000000000001', 'sys-provider', 'System Provider', 'verified', now());
 insert into public.destinations (id, slug, name, district, is_published)
 values ('20000000-0000-4000-8000-000000000001', 'ziro', 'Ziro Valley', 'Lower Subansiri', true);
-insert into public.experiences (id, provider_id, destination_id, slug, title, category, duration_minutes, status)
+insert into public.experiences (id, provider_id, destination_id, slug, title, category, duration_minutes, price_from_minor, status)
 values ('30000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001',
-        '20000000-0000-4000-8000-000000000001', 'sys-walk', 'System walk', 'culture', 60, 'published');
+        '20000000-0000-4000-8000-000000000001', 'sys-walk', 'System walk', 'culture', 60, 50000, 'published');
 
 select ok(
   not has_schema_privilege('service_role', 'private', 'USAGE'),

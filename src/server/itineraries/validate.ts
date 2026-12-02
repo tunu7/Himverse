@@ -1,5 +1,10 @@
 import { PACES } from "@/lib/itinerary-options";
-import { dateOfDay, type TripPreferences, travelerCount } from "@/server/itineraries/preferences";
+import {
+  dateOfDay,
+  openDayNumbers,
+  type TripPreferences,
+  travelerCount,
+} from "@/server/itineraries/preferences";
 import type { AliasMap } from "@/server/itineraries/prompt";
 import type { ItineraryDraft, ResolvedPlan } from "@/server/itineraries/schemas";
 
@@ -101,6 +106,14 @@ export function validateDraft(
       if (experience.destinationId !== base.id) {
         errors.push(
           `Day ${day.day}: ${item.experience} is not at the day's destination ${day.base}.`,
+        );
+        continue;
+      }
+      // Experiences are booked only on dates the partner opened, with room for the group.
+      if (!experience.openDates.includes(dateOfDay(prefs, day.day))) {
+        const openDays = openDayNumbers(experience.openDates, prefs);
+        errors.push(
+          `Day ${day.day}: ${item.experience} can't be booked that day; it is open on day ${openDays.join(", ")}.`,
         );
         continue;
       }

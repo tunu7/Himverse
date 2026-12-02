@@ -70,6 +70,7 @@ const validInputs = {
     durationMinutes: "120",
     listingType: "experience",
     priceUnit: "per_person",
+    priceFromRupees: "800",
   }),
   changeExperienceStatus: form({ experienceId: UUID, status: "published" }),
   changeExperienceAcceptsBookings: form({ experienceId: UUID, acceptsBookings: "false" }),

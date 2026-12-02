@@ -37,6 +37,25 @@ const optionalInt = (min: number, max: number, message: string) =>
     .optional()
     .transform((v) => (v === "" || v === undefined ? null : v));
 
+/**
+ * Every listing needs a price: a priced listing is confirmed the moment it is
+ * booked, with no partner approval (owner decision 2026-12-01, ADR-0004
+ * amendment). Whole rupees in the form; stored as paise.
+ */
+const priceFromRupees = z
+  .string("Enter a price.")
+  .trim()
+  .min(1, "Enter a price.")
+  .transform(Number)
+  .pipe(
+    z
+      .number("Enter a price in whole rupees.")
+      .int("Use whole rupees.")
+      .min(1, "Enter a price of at least ₹1.")
+      .max(10_000_000, "At most ₹1,00,00,000."),
+  )
+  .transform((v) => v * 100);
+
 /** Type-specific listing fields (ADR-0008); the database enforces the same shape. */
 const listingTypeFields = {
   listingType: z.enum(LISTING_TYPES),
@@ -122,12 +141,7 @@ export const newExperienceSchema = z
     summary: z.string().trim().max(500).default(""),
     category: z.enum(EXPERIENCE_CATEGORIES),
     durationMinutes: z.coerce.number().int().min(15).max(43200),
-    // Whole rupees in the form; stored as paise.
-    priceFromRupees: z
-      .union([z.literal(""), z.coerce.number().int().min(0).max(10_000_000)])
-      .transform((v) => (v === "" ? null : v * 100))
-      .optional()
-      .transform((v) => v ?? null),
+    priceFromRupees,
     ...listingTypeFields,
   })
   .superRefine(checkTypeFields);
@@ -177,11 +191,7 @@ export const listingSchema = z
     category: z.enum(EXPERIENCE_CATEGORIES),
     destinationId: z.uuid("Choose a destination."),
     durationMinutes: z.coerce.number().int().min(15, "At least 15 minutes.").max(43200),
-    priceFromRupees: z
-      .union([z.literal(""), z.coerce.number().int().min(0).max(10_000_000)])
-      .transform((v) => (v === "" ? null : v * 100))
-      .optional()
-      .transform((v) => v ?? null),
+    priceFromRupees,
     ...listingTypeFields,
   })
   .superRefine(checkTypeFields);

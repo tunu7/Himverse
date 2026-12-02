@@ -130,3 +130,43 @@ export async function currentUserId(page: Page, as: AccountKind = "traveller"): 
   expect(id).toMatch(UUID);
   return id;
 }
+
+/**
+ * A booking request left from before every listing had a price (2026-12-01): the
+ * traveller's booking waits for the partner to set a total. Travellers can't
+ * create one any more (published listings always have a price, so bookings are
+ * confirmed instantly); it is written here as the database held it, so the
+ * partner's pricing and decline screens stay covered for requests already in
+ * the system. LOCAL stack only.
+ */
+export function legacyRequest(slug: string, travellerId: string, date: string): string {
+  expect(travellerId).toMatch(UUID);
+  expect(slug).toMatch(/^[a-z0-9-]+$/);
+  expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  const rows = localSql(`
+    with slot as (
+      select s.id, s.starts_on, s.start_time, e.id as experience_id, e.provider_id, e.title
+      from public.availability_slots s
+      join public.experiences e on e.id = s.experience_id
+      where e.slug = '${slug}' and s.starts_on = '${date}' and s.status = 'open'
+    ), booking as (
+      insert into public.bookings (
+        reference, traveler_id, traveler_name, provider_id, experience_id, slot_id, experience_title,
+        slot_starts_on, slot_start_time, adults, children, contact_phone, traveler_note,
+        estimated_total_minor, request_expires_at, idempotency_key
+      )
+      select private.new_booking_reference(), '${travellerId}',
+        coalesce((select p.display_name from public.profiles p where p.id = '${travellerId}'), 'Traveller'),
+        slot.provider_id, slot.experience_id, slot.id, slot.title, slot.starts_on, slot.start_time,
+        1, 0, '+91 98765 43210', '', null,
+        least(now() + interval '48 hours', private.slot_starts_at(slot.starts_on, slot.start_time)),
+        gen_random_uuid()
+      from slot
+      returning id, traveler_id
+    )
+    insert into public.booking_events (booking_id, from_status, to_status, actor_role, actor_id)
+    select id, null, 'requested', 'traveler', traveler_id from booking
+    returning booking_id`) as Array<{ booking_id: string }>;
+  expect(rows).toHaveLength(1);
+  return rows[0]!.booking_id;
+}

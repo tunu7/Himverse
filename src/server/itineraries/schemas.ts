@@ -100,6 +100,12 @@ export type CandidateExperience = {
   durationMinutes: number;
   priceFromMinor: number | null;
   destinationId: string;
+  /**
+   * Trip dates (YYYY-MM-DD) on which the partner has an open date with room for
+   * the whole group. The only days the plan may schedule this experience, since
+   * experiences are booked on published dates only.
+   */
+  openDates: string[];
 };
 
 export type CandidateDestination = { id: string; slug: string; name: string; district: string };

@@ -20,6 +20,7 @@ async function addStay(page: Page, title: string, slug: string) {
   await add.getByLabel("Destination").selectOption({ label: "Pasighat (East Siang)" });
   await add.getByLabel("Rooms of this type").fill("2");
   await add.getByLabel("Guests per room").fill("3");
+  await add.getByLabel("Price (₹)", { exact: true }).fill("2000");
   await add.getByRole("button", { name: "Save as draft" }).click();
   await expect(
     page.getByTestId("listing-row").filter({ visible: true }).filter({ hasText: title }),

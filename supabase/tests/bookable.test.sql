@@ -180,11 +180,16 @@ insert into public.itinerary_versions (id, itinerary_id, version_number, kind, p
 values ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 1, 'generate',
   jsonb_build_object('startDate', (private.today_ist() + 30)::text, 'adults', 2, 'children', 1),
   '{}', 'itinerary.v1', 'itinerary-v2', 'mock', 3, 0, 0);
+-- Saved while every item was open on its day (itinerary_items_bookable_on_their_day);
+-- X2's date was then closed, as when a partner goes offline after the plan is made.
+insert into public.availability_slots (id, experience_id, starts_on, capacity)
+values ('50000000-0000-4000-8000-000000000032', 'e0000000-0000-4000-8000-000000000002', private.today_ist() + 31, 10);
 insert into public.itinerary_items (id, version_id, day_number, position, experience_id, destination_id,
-  experience_title_snapshot, destination_name_snapshot, time_of_day, duration_snapshot_minutes) values
-  ('30000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', 1, 1, 'e0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001', 'X1 walk', 'Ziro Valley', 'morning', 120),
-  ('30000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000001', 2, 1, 'e0000000-0000-4000-8000-000000000002', 'd0000000-0000-4000-8000-000000000001', 'X2 closed', 'Ziro Valley', 'morning', 120),
-  ('30000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000001', 2, 2, 'e0000000-0000-4000-8000-000000000004', 'd0000000-0000-4000-8000-000000000001', 'X4 by Q', 'Ziro Valley', 'afternoon', 120);
+  experience_title_snapshot, destination_name_snapshot, time_of_day, price_snapshot_minor, duration_snapshot_minutes) values
+  ('30000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', 1, 1, 'e0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001', 'X1 walk', 'Ziro Valley', 'morning', 100000, 120),
+  ('30000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000001', 2, 1, 'e0000000-0000-4000-8000-000000000002', 'd0000000-0000-4000-8000-000000000001', 'X2 closed', 'Ziro Valley', 'morning', 50000, 120),
+  ('30000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000001', 2, 2, 'e0000000-0000-4000-8000-000000000004', 'd0000000-0000-4000-8000-000000000001', 'X4 by Q', 'Ziro Valley', 'afternoon', 70000, 120);
+delete from public.availability_slots where id = '50000000-0000-4000-8000-000000000032';
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated","aal":"aal2"}', true);

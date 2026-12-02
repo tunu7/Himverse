@@ -1,6 +1,14 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { currentUserId, localSql, signIn, signUp, uniqueEmail, UUID } from "./support";
+import {
+  currentUserId,
+  legacyRequest,
+  localSql,
+  signIn,
+  signUp,
+  uniqueEmail,
+  UUID,
+} from "./support";
 
 // Booking lifecycle through the UI against the local seed (daily bookable dates on
 // the demo providers' experiences; instant booking, ADR-0004 amendment 2026-10-29). Provider membership is granted with owner SQL on
@@ -112,16 +120,21 @@ test("book → confirmed instantly → partner sees it → traveller cancels; ot
   await expect(status(page)).toHaveText("Cancelled");
 });
 
-test("without a listed price, the partner's price waits for the traveller to accept", async ({
+// Every listing has a price now (2026-12-01), so travellers can't create requests;
+// these cover the partner's screens for requests already in the system.
+test("on an older request without a price, the partner's price waits for the traveller to accept", async ({
   page,
 }) => {
   test.setTimeout(150_000);
   const travelerEmail = uniqueEmail("approver");
   await signUp(page, travelerEmail, `Approver ${run}`);
-  await chooseDate(page, "demo-pasighat-picnic", someDay());
-  await page.getByRole("button", { name: "Request booking" }).click();
-  await expect(page).toHaveURL(/\/bookings\/[0-9a-f-]{36}$/);
-  const bookingUrl = page.url();
+  const bookingId = legacyRequest(
+    "demo-pasighat-picnic",
+    await currentUserId(page),
+    istDatePlus(someDay()),
+  );
+  const bookingUrl = `/bookings/${bookingId}`;
+  await page.goto(bookingUrl);
   await expect(status(page)).toHaveText("Awaiting provider confirmation");
 
   // No estimate: any total is a proposal, not a confirmation.
@@ -151,14 +164,15 @@ test("without a listed price, the partner's price waits for the traveller to acc
   await expect(page.getByText("Provider's message: Peak-season permit fees")).toBeVisible();
 });
 
-test("providers must give a reason to decline", async ({ page }) => {
+test("providers must give a reason to decline an older request", async ({ page }) => {
   test.setTimeout(120_000);
   const travelerEmail = uniqueEmail("declined");
   await signUp(page, travelerEmail, "Hopeful");
-  await chooseDate(page, "demo-pasighat-picnic", someDay());
-  await page.getByRole("button", { name: "Request booking" }).click();
-  await expect(page).toHaveURL(/\/bookings\/[0-9a-f-]{36}$/);
-  const bookingUrl = page.url();
+  const bookingUrl = `/bookings/${legacyRequest(
+    "demo-pasighat-picnic",
+    await currentUserId(page),
+    istDatePlus(someDay()),
+  )}`;
 
   await signUp(page, uniqueEmail("decliner"), "Busy Guide", "partner");
   addMember(DEMO_PROVIDER, await currentUserId(page, "partner"));

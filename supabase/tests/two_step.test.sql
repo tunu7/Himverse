@@ -16,9 +16,9 @@ insert into public.provider_members (provider_id, user_id)
 values ('bc000000-0000-4000-8000-000000000001', 'b2222222-2222-4222-8222-222222222222');
 insert into public.destinations (id, slug, name, district, is_published)
 values ('bd000000-0000-4000-8000-000000000001', 'mfa-town', 'MFA Town', 'Tawang', true);
-insert into public.experiences (id, provider_id, destination_id, slug, title, category, duration_minutes, status)
+insert into public.experiences (id, provider_id, destination_id, slug, title, category, duration_minutes, price_from_minor, status)
 values ('be000000-0000-4000-8000-000000000001', 'bc000000-0000-4000-8000-000000000001', 'bd000000-0000-4000-8000-000000000001',
-  'mfa-walk', 'MFA walk', 'culture', 60, 'published');
+  'mfa-walk', 'MFA walk', 'culture', 60, 50000, 'published');
 -- Experiences are booked on published dates (instant booking).
 insert into public.availability_slots (experience_id, starts_on, capacity) values ('be000000-0000-4000-8000-000000000001', private.today_ist() + 10, 10);
 

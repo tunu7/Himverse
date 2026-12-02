@@ -12,8 +12,8 @@ building; anything not listed there needs the owner's approval. Status and next 
 ## Current state (2026-10-29)
 
 - **Built:** discovery, AI itineraries (with stays and transport), **instant booking** at the listed
-  price (experiences on published dates only; whole trip; partner switch; unpriced listings stay
-  requests — ADR-0004 amendment 2026-10-29), listing types (experience, guide, stay, transport — ADR-0008), one role per
+  price (experiences on published dates only; whole trip; partner switch; every listing needs a price
+  (2026-12-01), older unpriced ones stay requests — ADR-0004 amendment 2026-10-29), listing types (experience, guide, stay, transport — ADR-0008), one role per
   account (ADR-0007), password reset/change, TOTP for admins and partners, partner portal `/provider`,
   admin console `/admin`, account deletion and in-app booking alerts (ADR-0009), per-visitor request
   limits and phone sign-in with SMS codes (built, off until an SMS provider is set up — ADR-0011), privacy/terms pages,

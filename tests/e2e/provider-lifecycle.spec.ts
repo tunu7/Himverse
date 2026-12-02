@@ -123,6 +123,7 @@ test("provider lifecycle: verify, publish, suspend", async ({ page }) => {
   await page.getByLabel("Short web address").fill(`lifecycle-walk-${run}`);
   await page.getByLabel("Destination").selectOption({ label: "Ziro Valley (Lower Subansiri)" });
   await page.getByLabel("Duration (minutes)").fill("120");
+  await page.getByLabel("Price (₹)", { exact: true }).fill("900");
   await page.getByRole("button", { name: "Save as draft" }).click();
   // The new draft appears in the list (the add form folds away once there's a listing).
   const row = page

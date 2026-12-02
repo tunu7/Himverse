@@ -225,10 +225,11 @@ export function ListingEditForm({
         </label>
 
         <TextField
-          label="Price from (₹, optional)"
+          label="Price (₹)"
           name="priceFromRupees"
           type="number"
-          min={0}
+          min={1}
+          required
           defaultValue={
             listing.priceFromMinor === null ? "" : Math.round(listing.priceFromMinor / 100)
           }

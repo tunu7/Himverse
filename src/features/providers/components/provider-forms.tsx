@@ -199,10 +199,11 @@ export function NewExperienceForm({
         errors={errors}
       />
       <Field
-        label="Indicative price from (₹, optional)"
+        label="Price (₹)"
         name="priceFromRupees"
         type="number"
-        min={0}
+        min={1}
+        required
         errors={errors("priceFromRupees")}
       />
       <label className="flex flex-col gap-1">

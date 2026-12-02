@@ -9,17 +9,18 @@ Implemented in Phase 3 for flows T2 and T3 in [USER_FLOWS](../product/USER_FLOWS
 preferences (Zod, server-side) → kill switch → retrieve (deterministic, public only)
   → none? stop with "no suitable inventory" (no model call, nothing invented, no quota used)
   → reserve: begin_itinerary_generation (per-user 10/h + 30/day and platform daily cap, atomic)
-  → prompt (itinerary-v4: aliases only, notes fenced, answer schema spelled out) → model (45 s timeout, capped tokens)
+  → prompt (itinerary-v5: aliases only, notes fenced, answer schema spelled out) → model (45 s timeout, capped tokens)
   → schema check (itinerary.v3) → grounding + constraint checks
       ├─ pass → save_itinerary_version RPC (consumes the reservation, re-checks visibility +
-      │         ownership, DB snapshots) → finish_itinerary_generation
+      │         ownership, DB snapshots; a trigger re-checks price and each experience's open
+      │         date) → finish_itinerary_generation
       └─ fail → one repair attempt with the specific errors → re-check → else fail, nothing saved
 ```
 
 | Module | Responsibility |
 | --- | --- |
 | `preferences.ts` | Trip preference schema (dates in IST, 1–14 days, 1–12 travellers, INR only, notes ≤ 500) |
-| `retrieval.ts` | Candidate experiences, destinations, stays, transport and guides (anonymous client; 40/10/20/20/20) |
+| `retrieval.ts` | Candidate experiences, destinations, stays, transport and guides (anonymous client; 40/10/20/20/20). **Priced listings only**, and experiences only with an open date that has room for the whole group |
 | `prompt.ts` | Versioned system and user prompt, alias maps, repair prompt, size cap |
 | `schemas.ts` | `itinerary.v3` model output schema; stored plan schema |
 | `validate.ts` | Deterministic grounding, date, capacity, multi-day and budget checks; cost estimate |
@@ -59,6 +60,12 @@ The model never sees or returns database IDs, prices or dates.
 ## Checks (deterministic, unit-tested)
 
 - Every alias exists in the retrieved set. Hallucinated aliases or IDs are rejected.
+- **Open to book:** an experience is scheduled only on a trip day on which the partner has an open date with
+  room for the whole group (`openDates`, shown to the model as `openOnDays`). Retrieval also keeps out
+  unpriced listings, because only priced listings are confirmed instantly. So every item in a plan can be
+  booked at once with **Book whole trip**, without waiting for a partner. This is the state at generation time:
+  the booking itself re-checks capacity under a lock ([BOOKING_POLICY](../product/BOOKING_POLICY.md)), so a
+  date that fills up in between is refused then.
 - Exactly N days numbered 1..N. Dates are computed from the start date, not taken from the model.
 - Every item is at the day's base destination, and no experience appears twice.
 - Each day's activity minutes stay within the pace's capacity.
@@ -72,7 +79,7 @@ The model never sees or returns database IDs, prices or dates.
 - **Guides** (2026-10-16): at the day's base; guides = ⌈travellers ÷ group size⌉ within the listing's
   guides; priced per group per day × guides, or per person per day × travellers.
 - **Budget:** activities × travellers + stay nights × rooms + transport legs × vehicles + guide days, from
-  database prices, must be ≤ the budget. Unpriced items are excluded and flagged.
+  database prices, must be ≤ the budget. Unpriced listings are never retrieved (older stored plans may still contain some; they are flagged).
 - The save RPC re-checks that every listing is bookable now, of the right type, at the stated
   destination (or route end), with units within capacity and enough for the party, no stay on the last
   day; it prices the plan itself and snapshots title, price and duration from the database.

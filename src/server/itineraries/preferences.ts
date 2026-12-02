@@ -116,3 +116,11 @@ export function travelerCount(p: Pick<TripPreferences, "adults" | "children">): 
 export function dateOfDay(p: Pick<TripPreferences, "startDate">, dayNumber: number): string {
   return addDays(p.startDate, dayNumber - 1);
 }
+
+/** Trip day numbers (1..N) that fall on the given dates. */
+export function openDayNumbers(openDates: readonly string[], prefs: TripPreferences): number[] {
+  const open = new Set(openDates);
+  return Array.from({ length: prefs.durationDays }, (_, i) => i + 1).filter((d) =>
+    open.has(dateOfDay(prefs, d)),
+  );
+}

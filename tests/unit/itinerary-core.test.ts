@@ -101,6 +101,19 @@ describe("prompt builder", () => {
     expect(prompt).toContain("2026-11-01");
   });
 
+  it("tells the model the trip days each experience can be booked", () => {
+    const some = {
+      ...candidates,
+      experiences: candidates.experiences.map((e) =>
+        e.id === E(1) ? { ...e, openDates: ["2026-11-02"] } : e,
+      ),
+    };
+    const { prompt } = buildPrompt(prefs(), some, buildAliases(some));
+    expect(prompt).toContain('"alias":"E1"');
+    expect(prompt).toMatch(/"alias":"E1"[^}]*"openOnDays":\[2\]/);
+    expect(prompt).toMatch(/"alias":"E2"[^}]*"openOnDays":\[1,2\]/);
+  });
+
   it("spells out the request-narrowed JSON answer schema, with no database ids", () => {
     const { system } = buildPrompt(prefs(), candidates, aliases);
     const schema = JSON.parse(system.slice(system.lastIndexOf("\n") + 1));
@@ -166,6 +179,39 @@ describe("validateDraft", () => {
     summary: "S",
     cautions: [],
     days,
+  });
+
+  it("only schedules an experience on a day it is open, so the whole plan can be booked", () => {
+    // E1 is open on 2 November only (day 2 of a trip starting 1 November).
+    const onlyDay2 = {
+      ...candidates,
+      experiences: candidates.experiences.map((e) =>
+        e.id === E(1) ? { ...e, openDates: ["2026-11-02"] } : e,
+      ),
+    };
+    const open = buildAliases(onlyDay2);
+    const plan = (day: number) =>
+      draft([
+        {
+          day: 1,
+          base: "D1",
+          items: day === 1 ? [{ experience: "E1", timeOfDay: "morning", rationale: "" }] : [],
+        },
+        {
+          day: 2,
+          base: "D1",
+          items: day === 2 ? [{ experience: "E1", timeOfDay: "morning", rationale: "" }] : [],
+        },
+      ]);
+
+    const closed = validateDraft(plan(1), prefs(), open);
+    expect(closed.ok).toBe(false);
+    if (!closed.ok) {
+      expect(closed.errors.join(" ")).toMatch(
+        /Day 1: E1 can't be booked that day; it is open on day 2/,
+      );
+    }
+    expect(validateDraft(plan(2), prefs(), open).ok).toBe(true);
   });
 
   it("resolves aliases to ids, dates from preferences and cost from database prices", () => {

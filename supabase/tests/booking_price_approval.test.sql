@@ -17,6 +17,13 @@ insert into public.provider_members (provider_id, user_id)
 values ('ac000000-0000-4000-8000-000000000001', 'a3333333-3333-4333-8333-333333333333');
 insert into public.destinations (id, slug, name, district, is_published)
 values ('ad000000-0000-4000-8000-000000000001', 'pa-ziro', 'PA Ziro', 'Lower Subansiri', true);
+-- Legacy fixture: an unpriced listing published before 2026-12-01, when its
+-- bookings became requests for the partner to price. The
+-- experiences_published_has_price constraint now refuses such a row (see
+-- published_listings_have_a_price.test.sql); it is dropped only inside this
+-- rolled-back test so the request and price-approval path, kept for requests
+-- already in the system, stays covered.
+alter table public.experiences drop constraint experiences_published_has_price;
 -- A priced room (300000 per night) and an unpriced one (price on request).
 insert into public.experiences (id, provider_id, destination_id, slug, title, category, duration_minutes, price_from_minor, status,
   listing_type, price_unit, daily_capacity, max_guests, languages) values

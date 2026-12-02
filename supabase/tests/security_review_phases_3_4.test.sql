@@ -26,21 +26,24 @@ values ('d0000000-0000-4000-8000-000000000001', 'ziro', 'Ziro', 'Lower Subansiri
 insert into public.experiences (id, provider_id, destination_id, slug, title, category, duration_minutes, price_from_minor, status) values
   ('e0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001', 'walk', 'Walk', 'culture', 60, 100000, 'published'),
   ('e0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000002', 'd0000000-0000-4000-8000-000000000001', 'draft-walk', 'Draft walk', 'culture', 60, 100000, 'draft');
+-- Trips start on 2030-06-01; the walk is open that day (itinerary_items_bookable_on_their_day).
+insert into public.availability_slots (experience_id, starts_on, capacity)
+values ('e0000000-0000-4000-8000-000000000001', '2030-06-01', 10);
 
 -- M2: saves must consume a fresh, own, pending generation ----------------------------
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
 select throws_ok(
-  $$ select * from public.save_itinerary_version(null, null, 'T', 'generate', '{"adults":1}', '{}', 'itinerary.v1', 'x', 'mock', 1, '[]',
+  $$ select * from public.save_itinerary_version(null, null, 'T', 'generate', '{"adults":1,"startDate":"2030-06-01"}', '{}', 'itinerary.v1', 'x', 'mock', 1, '[]',
        '[{"day_number":1,"position":1,"experience_id":"e0000000-0000-4000-8000-000000000001","destination_id":"d0000000-0000-4000-8000-000000000001","time_of_day":"morning","rationale":""}]') $$,
   '55000', null, 'a save without a reserved generation is refused (direct RPC calls cannot bypass limits)');
 select lives_ok($$ select set_config('test.gen', public.begin_itinerary_generation(null, null)::text, true) $$, 'reserve a generation');
 select lives_ok(
-  $$ select * from public.save_itinerary_version(current_setting('test.gen')::bigint, null, 'T', 'generate', '{"adults":1}', '{}', 'itinerary.v1', 'x', 'mock', 1, '[]',
+  $$ select * from public.save_itinerary_version(current_setting('test.gen')::bigint, null, 'T', 'generate', '{"adults":1,"startDate":"2030-06-01"}', '{}', 'itinerary.v1', 'x', 'mock', 1, '[]',
        '[{"day_number":1,"position":1,"experience_id":"e0000000-0000-4000-8000-000000000001","destination_id":"d0000000-0000-4000-8000-000000000001","time_of_day":"morning","rationale":""}]') $$,
   'a save with the reserved generation succeeds');
 select throws_ok(
-  $$ select * from public.save_itinerary_version(current_setting('test.gen')::bigint, null, 'T2', 'generate', '{"adults":1}', '{}', 'itinerary.v1', 'x', 'mock', 1, '[]',
+  $$ select * from public.save_itinerary_version(current_setting('test.gen')::bigint, null, 'T2', 'generate', '{"adults":1,"startDate":"2030-06-01"}', '{}', 'itinerary.v1', 'x', 'mock', 1, '[]',
        '[{"day_number":1,"position":1,"experience_id":"e0000000-0000-4000-8000-000000000001","destination_id":"d0000000-0000-4000-8000-000000000001","time_of_day":"morning","rationale":""}]') $$,
   '55000', null, 'a generation can only be used for one save');
 select is((select outcome::text from public.itinerary_generations where id = current_setting('test.gen')::bigint), 'succeeded', 'the save marks its generation succeeded');
@@ -49,7 +52,7 @@ select throws_ok(
        '[{"day_number":1,"position":1,"experience_id":"e0000000-0000-4000-8000-000000000001","destination_id":"d0000000-0000-4000-8000-000000000001","time_of_day":"morning","rationale":""}]') $$,
   '22023', null, 'travellers must match the preferences');
 select throws_ok(
-  $$ select * from public.save_itinerary_version(public.begin_itinerary_generation(null, null), null, 'T', 'generate', '{"adults":1}', '{}', 'itinerary.v1', 'x', 'mock', 1, '[]',
+  $$ select * from public.save_itinerary_version(public.begin_itinerary_generation(null, null), null, 'T', 'generate', '{"adults":1,"startDate":"2030-06-01"}', '{}', 'itinerary.v1', 'x', 'mock', 1, '[]',
        '[{"day_number":1,"position":1,"experience_id":"e0000000-0000-4000-8000-000000000001","destination_id":"d0000000-0000-4000-8000-000000000001","time_of_day":"morning","rationale":""},
          {"day_number":1,"position":2,"experience_id":"e0000000-0000-4000-8000-000000000001","destination_id":"d0000000-0000-4000-8000-000000000001","time_of_day":"evening","rationale":""}]') $$,
   '22023', null, 'the same experience cannot appear twice');
@@ -62,13 +65,13 @@ with stale as (
 select set_config('test.stale', (select id from stale)::text, true);
 set local role authenticated;
 select throws_ok(
-  $$ select * from public.save_itinerary_version(current_setting('test.stale')::bigint, null, 'T', 'generate', '{"adults":1}', '{}', 'itinerary.v1', 'x', 'mock', 1, '[]',
+  $$ select * from public.save_itinerary_version(current_setting('test.stale')::bigint, null, 'T', 'generate', '{"adults":1,"startDate":"2030-06-01"}', '{}', 'itinerary.v1', 'x', 'mock', 1, '[]',
        '[{"day_number":1,"position":1,"experience_id":"e0000000-0000-4000-8000-000000000001","destination_id":"d0000000-0000-4000-8000-000000000001","time_of_day":"morning","rationale":""}]') $$,
   '55000', null, 'a reservation older than 15 minutes cannot be used');
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated","aal":"aal2"}', true);
 select throws_ok(
   $$ select * from public.save_itinerary_version(
-       (select max(id) from public.itinerary_generations), null, 'T', 'generate', '{"adults":1}', '{}', 'itinerary.v1', 'x', 'mock', 1, '[]',
+       (select max(id) from public.itinerary_generations), null, 'T', 'generate', '{"adults":1,"startDate":"2030-06-01"}', '{}', 'itinerary.v1', 'x', 'mock', 1, '[]',
        '[{"day_number":1,"position":1,"experience_id":"e0000000-0000-4000-8000-000000000001","destination_id":"d0000000-0000-4000-8000-000000000001","time_of_day":"morning","rationale":""}]') $$,
   '55000', null, 'another user''s reservation cannot be used');
 

@@ -209,3 +209,21 @@ for every listing that has a price.
 - **Risks accepted by the owner:** a partner may not notice a booking (in-app alerts only until email
   exists). With deposits off nothing deters fake bookings or no-shows (request limits still apply: 30 an
   hour, 60 a day).
+
+## Amendment (2026-12-01): every listing has a price
+
+Owner decision 2026-12-01: travellers book directly, including several items at once from an AI
+itinerary, and never wait for a partner's approval. That only holds if every bookable listing has a price.
+
+- **Partner forms:** a price (whole rupees, at least ₹1) is required to add or edit a listing
+  (`src/features/providers/schemas.ts`), and a listing without a price can't be published
+  (`setExperienceStatus`).
+- **AI planner:** offers only priced listings, and experiences only on days that have room for the
+  group (`itinerary-v5`), so "Book whole trip" confirms every item it can fit.
+- **Legacy requests:** the request and price-approval path above stays for bookings already in the
+  system and for any listing published without a price before this change.
+- **Database backstops:** `experiences_published_has_price` refuses a published listing without a price
+  (any existing one is moved to draft first; its partner adds a price and republishes). The
+  `itinerary_items_bookable_on_their_day` trigger refuses an itinerary item without a price, or an
+  experience planned on a day without an open date that has room for the travellers (55000, reported
+  as "listings changed"). Migrations `20261201153507` and `20261201153733`; deploy the app first.

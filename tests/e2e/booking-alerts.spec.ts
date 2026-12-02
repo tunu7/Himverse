@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-import { currentUserId, localSql, signIn, signUp, uniqueEmail } from "./support";
+import { currentUserId, legacyRequest, localSql, signIn, signUp, uniqueEmail } from "./support";
 
 // In-app booking alerts: the partner portal shows new instant bookings and
-// waiting requests (listings without a price) on every page; the traveller sees
-// partner replies until they open their bookings.
+// waiting requests on every page; the traveller sees partner replies until they
+// open their bookings. Every listing has a price now (2026-12-01), so the waiting
+// request is one left from before (legacyRequest).
 
 const DEMO_PROVIDER = "5eed0000-0000-4000-8000-0000000000a1"; // owns Siang rafting
 
@@ -28,20 +29,18 @@ test("partners see new bookings and waiting requests; travellers see replies unt
 
   const travellerEmail = uniqueEmail("alert-guest");
   await signUp(page, travellerEmail, "Alert Guest");
-  // An instant booking (rafting has a price) and a request (the picnic has none).
+  // An instant booking, and an older request still waiting for the partner.
   await page.goto("/experiences/demo-siang-rafting");
   await page.getByLabel("Date").selectOption(istDatePlus(33));
   await page.getByLabel("Adults").fill("1");
   await page.getByLabel(/Contact phone/).fill("+91 98765 43210");
   await page.getByRole("button", { name: "Book now" }).click();
   await expect(page).toHaveURL(/\/bookings\/[0-9a-f-]{36}$/);
-  await page.goto("/experiences/demo-pasighat-picnic");
-  await page.getByLabel("Date").selectOption(istDatePlus(34));
-  await page.getByLabel("Adults").fill("1");
-  await page.getByLabel(/Contact phone/).fill("+91 98765 43210");
-  await page.getByRole("button", { name: "Request booking" }).click();
-  await expect(page).toHaveURL(/\/bookings\/[0-9a-f-]{36}$/);
-  const bookingUrl = page.url();
+  const bookingUrl = `/bookings/${legacyRequest(
+    "demo-pasighat-picnic",
+    await currentUserId(page),
+    istDatePlus(34),
+  )}`;
   // Nothing new yet: the traveller's own booking, its instant confirmation and
   // their request aren't updates.
   await page.goto("/account");

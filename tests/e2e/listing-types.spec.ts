@@ -44,7 +44,7 @@ test("stays: partner lists a room type, traveller requests nights, partner confi
   await add.getByLabel("Destination").selectOption({ label: "Pasighat (East Siang)" });
   await add.getByLabel("Rooms of this type").fill("2");
   await add.getByLabel("Guests per room").fill("3");
-  await add.getByLabel(/Indicative price from/).fill("2500");
+  await add.getByLabel("Price (₹)", { exact: true }).fill("2500");
   await add.getByRole("button", { name: "Save as draft" }).click();
   const row = page.getByTestId("listing-row").filter({ visible: true }).filter({ hasText: title });
   await expect(page.getByTestId("listing-group-stay")).toContainText(title);

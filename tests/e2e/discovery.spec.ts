@@ -38,7 +38,7 @@ test.describe("experience search", () => {
   for (const [query, expected] of [
     ["district=West+Kameng", 5],
     ["category=wildlife", 2],
-    ["budget=under-1000", 4],
+    ["budget=under-1000", 6],
     ["duration=multi-day", 4],
   ] as const) {
     test(`filter ${query}`, async ({ page }) => {
@@ -58,14 +58,14 @@ test.describe("experience search", () => {
     expect(await titles(page)).toEqual(["Bomdila to Dirang trek (sample)"]);
   });
 
-  test("sorting by price puts unpriced experiences last", async ({ page }) => {
+  test("sorting by price orders experiences from cheapest or dearest", async ({ page }) => {
+    // Every published listing has a price (2026-12-01).
     await page.goto("/experiences?sort=price-asc");
     expect((await titles(page))[0]).toBe("Tawang monastery morning (sample)");
     await page.goto("/experiences?sort=price-desc&page=2");
-    const lastPage = await titles(page);
-    expect(lastPage.slice(-2).sort()).toEqual([
-      "Dirang hot springs half day (sample)",
+    expect((await titles(page)).slice(-2)).toEqual([
       "Pasighat riverside picnic (sample)",
+      "Tawang monastery morning (sample)",
     ]);
   });
 

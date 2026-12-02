@@ -35,10 +35,10 @@ insert into public.destinations (id, slug, name, district, is_published)
 values
   ('20000000-0000-4000-8000-000000000001', 'ziro', 'Ziro Valley', 'Lower Subansiri', true),
   ('20000000-0000-4000-8000-000000000002', 'hidden', 'Hidden', 'Shi Yomi', false);
-insert into public.experiences (id, provider_id, destination_id, slug, title, category, duration_minutes, status)
+insert into public.experiences (id, provider_id, destination_id, slug, title, category, duration_minutes, price_from_minor, status)
 values
   ('30000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002',
-   '20000000-0000-4000-8000-000000000001', 'p-walk', 'P walk', 'culture', 120, 'published');
+   '20000000-0000-4000-8000-000000000001', 'p-walk', 'P walk', 'culture', 120, 50000, 'published');
 
 -- RPC gaps: anonymous ----------------------------------------------------------
 set local role anon;

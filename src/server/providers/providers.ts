@@ -283,7 +283,7 @@ export async function setExperienceStatus(
     const { data: row, error: rowError } = await supabase
       .from("experiences")
       .select(
-        "moderation_locked, provider:providers(status), destination:destinations!experiences_destination_id_fkey(is_published)",
+        "moderation_locked, price_from_minor, provider:providers(status), destination:destinations!experiences_destination_id_fkey(is_published)",
       )
       .eq("id", experienceId)
       .maybeSingle();
@@ -299,6 +299,11 @@ export async function setExperienceStatus(
         "CONFLICT",
         "This experience was unpublished by Himverse moderation. Please contact us to have it reviewed.",
       );
+    }
+    if (row.price_from_minor === null) {
+      // Bookings confirm instantly at the listed price, so an unpriced listing
+      // can't be booked (owner decision 2026-12-01). The database enforces it too.
+      throw new AppError("CONFLICT", "Add a price before publishing this listing.");
     }
     if (!canPublishExperience(row.provider.status, row.destination?.is_published ?? false)) {
       throw new AppError(

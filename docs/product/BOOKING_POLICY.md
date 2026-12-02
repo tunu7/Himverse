@@ -9,7 +9,7 @@ bookings migration and `src/lib/booking-options.ts` together.
 | Rule | Value | Enforced in |
 | --- | --- | --- |
 | Who can be booked | Published listings of **verified** providers at published destinations whose provider **accepts bookings** (default on; partner switch), from tomorrow | `request_booking_on_date`, `request_listing_booking` |
-| Instant booking | A listing with a price is **confirmed when booked**, at the listed price, if there is room; no partner response (owner decision 2026-10-29, ADR-0004 amendment). A listing without a price stays a request: the partner sets the total and the traveller accepts it | `private.instant_confirm` |
+| Instant booking | A listing with a price is **confirmed when booked**, at the listed price, if there is room; no partner response (owner decision 2026-10-29, ADR-0004 amendment). Every listing must have a price to be published (owner decision 2026-12-01), so new bookings never wait for a partner. A listing without a price (published before that) stays a request: the partner sets the total and the traveller accepts it | `private.instant_confirm`, partner listing forms |
 | Experience dates | **Only dates the provider published** as open slots; seat limits apply. Other dates are refused | `request_booking_on_date` |
 | Guides, stays, transport | Booked for a date range and a quantity (guides, rooms, vehicles). Capacity per day is checked under a lock when booked. Stays at most 30 nights, others at most 14 days | `request_listing_booking` |
 | Whole trip | The itinerary owner can book every item at once, on each item's day, for the trip's travellers; consecutive nights at one stay, and consecutive days with one guide, each become one booking; each succeeds or fails on its own | `request_itinerary_bookings` |

@@ -1,5 +1,10 @@
 import { PACES } from "@/lib/itinerary-options";
-import { dateOfDay, type TripPreferences, travelerCount } from "@/server/itineraries/preferences";
+import {
+  dateOfDay,
+  openDayNumbers,
+  type TripPreferences,
+  travelerCount,
+} from "@/server/itineraries/preferences";
 import { z } from "zod";
 
 import {
@@ -16,9 +21,10 @@ import {
  *   - (v2) the exact JSON Schema of the answer, because some providers (Ollama
  *     Cloud) ignore API-level structured-output settings and reply in Markdown,
  *   - (v3) bookable stays (S1..) and transport (T1..) near the destinations,
- *   - (v4) bookable local guides (G1..) at the destinations.
+ *   - (v4) bookable local guides (G1..) at the destinations,
+ *   - (v5) the trip days each experience is open (it can be booked only then).
  */
-export const PROMPT_VERSION = "itinerary-v4";
+export const PROMPT_VERSION = "itinerary-v5";
 export const MAX_PROMPT_CHARS = 24_000;
 
 export type AliasMap = {
@@ -56,6 +62,7 @@ const SYSTEM = `You plan day-by-day itineraries for travellers in Arunachal Prad
 Rules:
 - Use ONLY the experiences and destinations listed in the request, referenced by their aliases (E1, D1, ...). Never invent places, experiences, providers or aliases.
 - Return exactly one entry per trip day, numbered from 1. Each day has one base destination; every item that day must be an experience at that destination.
+- Each experience lists "openOnDays", the only trip days on which it can be booked. Schedule it on one of those days and no other (a multi-day experience starts on one of them).
 - Do not use the same experience twice. A day may be left without items for rest or travel.
 - Respect the daily time budget for the chosen pace. An experience lasting 24 hours or more must be the only item on its first day, and the days it covers must be left empty.
 - Do not state prices, availability, opening times, travel times, distances, permits or booking status as facts. You may mention, in "cautions", things the traveller should check (for example permits or road conditions).
@@ -94,6 +101,7 @@ export function buildPrompt(
     category: e.category,
     durationMinutes: e.durationMinutes,
     destination: destinationAlias.get(e.destinationId),
+    openOnDays: openDayNumbers(e.openDates, prefs),
   }));
 
   const stays = [...aliases.stays].map(([alias, st]) => ({

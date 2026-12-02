@@ -13,7 +13,7 @@ vi.mock("@/lib/supabase/public", () => ({
       const calls: Call[] = [];
       state.calls.push(calls);
       const self: Record<string, unknown> = {};
-      for (const m of ["select", "lte", "gte", "eq", "in", "or", "order"]) {
+      for (const m of ["select", "lte", "gte", "eq", "in", "not", "order"]) {
         self[m] = (...args: unknown[]) => {
           calls.push([m, ...args]);
           return self;
@@ -40,6 +40,7 @@ const row = (n: number, destination = 1) => ({
   duration_minutes: 120,
   price_from_minor: 1000,
   destination_id: `d${destination}`,
+  availability_slots: [{ starts_on: "2026-11-01", capacity: 10, seats_confirmed: 0 }],
   destination: {
     id: `d${destination}`,
     slug: `d-${destination}`,
@@ -82,13 +83,48 @@ describe("retrieveCandidates", () => {
     expect(by(calls, "lte")).toEqual([
       ["duration_minutes", 2880],
       ["availability_slots.starts_on", "2026-11-02"],
+      // floor(30000 / 3 travellers): a server-computed integer, never user text.
+      ["price_from_minor", 10_000],
     ]);
     expect(by(calls, "gte")).toEqual([["availability_slots.starts_on", "2026-11-01"]]);
-    expect(String(by(calls, "select")[0]?.[0])).toContain("availability_slots!inner(id)");
-    // floor(30000 / 3 travellers): a server-computed integer, never user text.
-    expect(by(calls, "or")).toEqual([["price_from_minor.is.null,price_from_minor.lte.10000"]]);
+    expect(String(by(calls, "select")[0]?.[0])).toContain("availability_slots!inner(");
+    // Only priced listings, so every item can be confirmed instantly.
+    expect(by(calls, "not")).toEqual([["price_from_minor", "is", null]]);
     expect(result.widened).toBe(false);
     expect(result.experiences[0]?.summary).toHaveLength(200);
+  });
+
+  it("keeps only dates with room for the whole group and drops experiences with none", async () => {
+    const slot = (starts_on: string, capacity: number, seats_confirmed: number) => ({
+      starts_on,
+      capacity,
+      seats_confirmed,
+    });
+    state.results.push([
+      {
+        ...row(1),
+        availability_slots: [
+          slot("2026-11-02", 3, 0),
+          slot("2026-11-01", 3, 0),
+          slot("2026-11-01", 5, 1), // same date twice: listed once
+          slot("2026-11-03", 3, 1), // 2 seats left, 3 travellers
+        ],
+      },
+      { ...row(2), availability_slots: [slot("2026-11-01", 4, 2)] }, // never fits 3
+    ]);
+    const result = await retrieveCandidates(
+      prefs({
+        adults: 2,
+        children: 1,
+        durationDays: 3,
+        includeStays: false,
+        includeTransport: false,
+        includeGuide: false,
+      }),
+    );
+    expect(result.experiences.map((e) => [e.id, e.openDates])).toEqual([
+      ["e1", ["2026-11-01", "2026-11-02"]],
+    ]);
   });
 
   it("prefers an exact destination over a district", async () => {
@@ -158,6 +194,7 @@ describe("retrieveCandidates", () => {
         ["listing_type", type],
         ["accepts_bookings", true],
       ]);
+      expect(by(calls, "not")).toEqual([["price_from_minor", "is", null]]);
       expect(by(calls, "in")).toEqual([["destination_id", ["d1", "d2"]]]);
     }
     expect(result.stays.map((s) => s.id)).toEqual(["room"]);

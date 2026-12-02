@@ -45,7 +45,7 @@ States: progress while generating; partial failure ("we couldn't fit X"); hard f
    date is refused with a clear message.
 3. Status shows **Confirmed**. When an admin requires deposits, the traveller pays 50% online within
    1 hour or the booking is cancelled and the place freed.
-4. **Listings without a price** stay a request (**Awaiting provider confirmation**): the provider sets a
+4. Partners must set a price on every listing (2026-12-01), so this applies only to older **listings without a price**: they stay a request (**Awaiting provider confirmation**): the provider sets a
    total or declines (P2), the traveller sees **New price awaiting approval** and accepts it or cancels,
    within 48 h. Unanswered requests expire.
 

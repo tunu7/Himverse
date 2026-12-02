@@ -11,13 +11,15 @@ import type { Candidates } from "@/server/itineraries/schemas";
  * destination) can ever be candidates, and only those whose provider accepts
  * booking requests at planning time (ADR-0004 amendment). Experiences must also
  * have an open published date during the trip, since they are booked only on
- * those (instant booking, 2026-10-29). Bounded to keep prompts small.
+ * those (instant booking, 2026-10-29). Only priced listings qualify: an
+ * unpriced one can't be confirmed instantly, so a plan containing it couldn't be
+ * booked without waiting for a partner. Bounded to keep prompts small.
  */
 export const MAX_CANDIDATE_EXPERIENCES = 40;
 export const MAX_CANDIDATE_DESTINATIONS = 10;
 
 const COLUMNS =
-  "id, slug, title, summary, category, duration_minutes, price_from_minor, destination_id, destination:destinations!experiences_destination_id_fkey!inner(id, slug, name, district), availability_slots!inner(id)";
+  "id, slug, title, summary, category, duration_minutes, price_from_minor, destination_id, destination:destinations!experiences_destination_id_fkey!inner(id, slug, name, district), availability_slots!inner(starts_on, capacity, seats_confirmed)";
 
 export async function retrieveCandidates(prefs: TripPreferences): Promise<Candidates> {
   const first = await query(prefs, prefs.interests);
@@ -27,7 +29,17 @@ export async function retrieveCandidates(prefs: TripPreferences): Promise<Candid
 
   const destinations = new Map<string, Candidates["destinations"][number]>();
   const experiences: Candidates["experiences"] = [];
+  const travellers = travelerCount(prefs);
   for (const row of rows) {
+    // Dates with room for the whole group; none left means it can't be booked for this trip.
+    const openDates = [
+      ...new Set(
+        row.availability_slots
+          .filter((s) => s.capacity - s.seats_confirmed >= travellers)
+          .map((s) => s.starts_on),
+      ),
+    ].sort();
+    if (openDates.length === 0) continue;
     if (!destinations.has(row.destination.id)) {
       if (destinations.size >= MAX_CANDIDATE_DESTINATIONS) continue;
       destinations.set(row.destination.id, row.destination);
@@ -41,6 +53,7 @@ export async function retrieveCandidates(prefs: TripPreferences): Promise<Candid
       durationMinutes: row.duration_minutes,
       priceFromMinor: row.price_from_minor,
       destinationId: row.destination_id,
+      openDates,
     });
   }
   const destinationIds = [...destinations.keys()];
@@ -78,6 +91,7 @@ async function queryStays(
     .select("id, title, destination_id, price_from_minor, max_guests, daily_capacity")
     .eq("listing_type", "stay")
     .eq("accepts_bookings", true)
+    .not("price_from_minor", "is", null)
     .in("destination_id", destinationIds)
     .order("price_from_minor", { ascending: true, nullsFirst: false })
     .order("id", { ascending: true })
@@ -112,6 +126,7 @@ async function queryTransport(
     )
     .eq("listing_type", "transport")
     .eq("accepts_bookings", true)
+    .not("price_from_minor", "is", null)
     .in("destination_id", destinationIds)
     .order("price_from_minor", { ascending: true, nullsFirst: false })
     .order("id", { ascending: true })
@@ -143,6 +158,8 @@ async function query(prefs: TripPreferences, categories: TripPreferences["intere
     .from("experiences")
     .select(COLUMNS)
     .eq("accepts_bookings", true)
+    // Only priced listings can be confirmed instantly (no partner response).
+    .not("price_from_minor", "is", null)
     // Day plans use experiences; stays and transport are queried separately (ADR-0008).
     .eq("listing_type", "experience")
     // Must fit inside the trip.
@@ -159,10 +176,9 @@ async function query(prefs: TripPreferences, categories: TripPreferences["intere
     q = q.in("category", categories);
   }
   if (prefs.budgetMaxMinor !== undefined) {
-    // An experience that alone exceeds the whole budget can never fit. Unpriced
-    // experiences stay eligible and are flagged as "price on request".
-    const perPersonCeiling = Math.floor(prefs.budgetMaxMinor / travelerCount(prefs));
-    q = q.or(`price_from_minor.is.null,price_from_minor.lte.${perPersonCeiling}`);
+    // An experience that alone exceeds the whole budget can never fit.
+    // A server-computed integer, never user text.
+    q = q.lte("price_from_minor", Math.floor(prefs.budgetMaxMinor / travelerCount(prefs)));
   }
   const { data, error } = await q
     .order("published_at", { ascending: false, nullsFirst: false })
@@ -191,6 +207,7 @@ async function queryGuides(
     )
     .eq("listing_type", "guide")
     .eq("accepts_bookings", true)
+    .not("price_from_minor", "is", null)
     .in("destination_id", destinationIds)
     .order("price_from_minor", { ascending: true, nullsFirst: false })
     .order("id", { ascending: true })
